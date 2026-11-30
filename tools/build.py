@@ -159,12 +159,15 @@ def station(c):
     lx, ly = V[0] - 236 * dx - 52, V[1] - 236 * dy - 28     # the letter nu, drawn as a stroke like everything else
     nu_glyph = f"M{lx:.1f} {ly + 5:.1f}c3 -5 9 -5 10.5 1l6.5 24c7 -8 11 -18 9.5 -29"
     sun_ring = h.arc(1097, 111, 58, 133, 407, 1.4, 12)     # outline sits a little off the colour, and stops at the snow
-    surf = [(792, y0 + 3), (960, y0 - 1), (1130, y0 + 2), (1300, y0 - 2)]
-    ice = Hand.spline(surf + [(1420, y0), (1420, 300), (1300, 308), (1180, 316), (1040, 314), (930, 306), (848, 282), (800, 226)], closed=True)
+    surf = [(548, y0 + 2), (700, y0 - 1), (850, y0 + 2), (990, y0 - 1), (1140, y0 + 2), (1300, y0 - 2)]
+    ice = Hand.spline(surf + [(1420, y0), (1420, 300), (1300, 308), (1180, 316), (1040, 314), (900, 312), (760, 305), (655, 286), (588, 244), (556, 198)], closed=True)
     sw = 5
     ink = f'fill="none" stroke="{c["ink"]}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"'
     clay = f'fill="none" stroke="{c["brand"]}" stroke-width="{sw}" stroke-linecap="round"'
-    antenna = f"M{A[0]} {y0 + 16}V{y0 + 124}" + "".join(f"M{A[0] - w} {y}H{A[0] + w}" for y, w in ((y0 + 30, 40), (y0 + 54, 31), (y0 + 78, 22), (y0 + 102, 13)))
+    lpda = lambda x: f"M{x} {y0 + 16}V{y0 + 124}" + "".join(f"M{x - w} {y}H{x + w}" for y, w in ((y0 + 30, 40), (y0 + 54, 31), (y0 + 78, 22), (y0 + 102, 13)))
+    antenna = lpda(A[0]) + lpda(740)                      # two of the station's buried antennas
+    mast = f"M632 {y0}V108"                                # the station tower with its solar panel
+    panel = "M607 84L653 72L658 100L612 112Z"
     def arc(r, a0=to_ant % 360 - 24, a1=to_ant % 360 + 30):
         p0 = (V[0] + r * math.cos(math.radians(a0)), V[1] + r * math.sin(math.radians(a0)))
         p1 = (V[0] + r * math.cos(math.radians(a1)), V[1] + r * math.sin(math.radians(a1)))
@@ -174,12 +177,14 @@ def station(c):
 <path d="{ice}" fill="{c['tint']}"/>
 <path d="{Hand.spline(surf)}" {ink}/>
 <path d="{sun_ring}" {ink}/>
-<path d="{antenna}" {ink}/>
+<path d="{antenna}{mast}" {ink}/>
+<path d="{panel}" fill="{c['brand']}" stroke="{c['ink']}" stroke-width="{sw}" stroke-linejoin="round"/>
 <path d="{nu}" {ink}/>
 <path d="{nu_glyph}" {ink}/>
-<circle cx="{V[0]}" cy="{V[1]}" r="8" fill="{c['brand']}"/>
+<circle class="n" cx="{V[0]}" cy="{V[1]}" r="6.5" fill="{c['brand']}" style="--x:{-300 * dx:.1f}px;--y:{-300 * dy:.1f}px"/>
+<circle class="v" cx="{V[0]}" cy="{V[1]}" r="8" fill="{c['brand']}"/>
 <path d="{' '.join(arcs)}" {clay} stroke-opacity=".28"/>
-""" + "".join(f'<path class="a a{i + 1}" pathLength="1" d="{d}" {clay}/>\n' for i, d in enumerate(arcs))
+""" + "".join(f'<path class="a a{i + 1}" d="{d}" {clay}/>\n' for i, d in enumerate(arcs))
 
 STATUS = "Listening to ice"
 PARA = 27.25
@@ -192,18 +197,26 @@ def svg(h, label, inner, extra=""):
 def hero(c):
     para, n, hero.worst = justified(ABOUT, "serif", PARA, X0, 316, 41.5, W - 2 * X0, PARA_TRACK)
     h = round(316 + (n - 1) * 41.5 + 56)
-    style = ("<style>.a{stroke-dasharray:1;animation:d .9s cubic-bezier(.4,0,.2,1) backwards}.a1{animation-delay:.5s}.a2{animation-delay:.9s}.a3{animation-delay:1.3s}"
-             "@keyframes d{from{stroke-dashoffset:1}}.s{animation:b 3.6s ease-in-out infinite}@keyframes b{50%{opacity:.35}}"
-             "@media (prefers-reduced-motion:reduce){.a,.s{animation:none}}</style>\n")
+    # One loop every 8 s: the neutrino arrives (.n), the vertex flashes (.v), three wavefronts light up in turn (.a), then rest.
+    # Without animation (reduced motion, or a renderer that does not animate) the scene is simply shown complete.
+    style = ("<style>"
+             ".n{opacity:0;animation:n 8s linear infinite}"
+             "@keyframes n{0%{transform:translate(var(--x),var(--y));opacity:0}1.5%{opacity:1}12%{transform:translate(0,0);opacity:1}13%,100%{transform:translate(0,0);opacity:0}}"
+             ".v{transform-box:fill-box;transform-origin:center;animation:v 8s ease-out infinite}"
+             "@keyframes v{0%,12%{transform:scale(1)}15%{transform:scale(1.55)}24%,100%{transform:scale(1)}}"
+             ".a{animation:a 8s ease-out infinite backwards}.a1{animation-delay:1s}.a2{animation-delay:1.3s}.a3{animation-delay:1.6s}"
+             "@keyframes a{0%{opacity:0}3%,9%{opacity:1}22%,100%{opacity:0}}"
+             ".s{animation:b 3.6s ease-in-out infinite}@keyframes b{50%{opacity:.35}}"
+             "@media (prefers-reduced-motion:reduce){.n,.v,.a,.s{animation:none}}</style>\n")
     pill_w = 34 + width(STATUS, "sans-medium", 15.5) + 20
     inner = f"""<rect width="{W}" height="{h}" fill="{c['canvas']}"/>
-<g transform="translate(307.2 -4) scale(.76)">
+<g transform="translate(256 -14) scale(.8)">
 {station(c)}</g>
 <rect x="{X0}" y="36" width="{pill_w:.0f}" height="34" rx="17" fill="{c['tint']}"/>
 <circle class="s" cx="{X0 + 19}" cy="53" r="4.5" fill="{c['brand']}"/>
 <path d="{text_path(STATUS, 'sans-medium', 15.5, X0 + 34, 58.3)}" fill="{c['strong']}"/>
 <path d="{text_path('EXPERIMENTAL HIGH-ENERGY PHYSICS', 'sans-medium', 16, X0 + pill_w + 22, 58.7, 2.5)}" fill="{c['muted']}"/>
-<path d="{text_path(NAME[0], 'display', 72, X0 - 3, 170, -1.4, NAME[1])}" fill="{c['ink']}"/>
+<path d="{text_path(NAME[0], 'display', 80, X0 - 3, 180, -1.6, NAME[1])}" fill="{c['ink']}"/>
 <path d="M{X0} 250H{W - X0}" stroke="{c['rule']}" stroke-width="1.5"/>
 <path d="{para}" fill="{c['strong']}"/>
 """
