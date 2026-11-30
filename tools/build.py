@@ -7,7 +7,6 @@ All text is converted to outlines, because GitHub does not load fonts for images
 Fonts: Literata and DM Sans (SIL Open Font License, see tools/fonts).
 """
 import io, json, math, pathlib, random, re, sys, urllib.request
-from datetime import date
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
@@ -103,7 +102,7 @@ T = {
     "dark":  dict(canvas="#181715", ink="#faf9f5", strong="#ece8e0", body="#d4d0c7", muted="#a8a49b", slab="#faf9f5", wave="#b35738",
                   brand="#cc785c", tint="#2f2c28", amber="#e8a55a", rule="#3a3733", dark="#252320"),
 }
-W, X0 = 1280, 72
+W, X0 = 1280, 108
 ABOUT = ("I develop hardware architectures for high-energy physics instrumentation, with a focus on FPGA prototyping. "
          "Currently, I'm developing a real-time full-band AI trigger for radio-based HE ν detectors. "
          "At the same time, we are upgrading the HERIS-V2 project, a radiation-hardened RISC-V processor designed for readout or front-end processing in HEP.")
@@ -181,29 +180,29 @@ def station(c):
 """ + "".join(f'<path class="a a{i + 1}" pathLength="1" d="{d}" {clay}/>\n' for i, d in enumerate(arcs))
 
 STATUS = "Listening to ice"
-PARA = 29.5
-PARA_TRACK = 0.3     # letter-spacing in px, tuned with PARA so the justified lines space evenly
+PARA = 27.25
+PARA_TRACK = 0.5     # letter-spacing in px, tuned with PARA so the justified lines space evenly
 
 def svg(h, label, inner, extra=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="{label}">\n'
             f'{extra}<defs><clipPath id="c"><rect width="{W}" height="{h}" rx="16"/></clipPath></defs>\n<g clip-path="url(#c)">\n{inner}</g>\n</svg>\n')
 
 def hero(c):
-    para, n, hero.worst = justified(ABOUT, "serif", PARA, X0, 342, 45, W - 2 * X0, PARA_TRACK)
-    h = 342 + (n - 1) * 45 + 58
+    para, n, hero.worst = justified(ABOUT, "serif", PARA, X0, 316, 41.5, W - 2 * X0, PARA_TRACK)
+    h = round(316 + (n - 1) * 41.5 + 56)
     style = ("<style>.a{stroke-dasharray:1;animation:d .9s cubic-bezier(.4,0,.2,1) backwards}.a1{animation-delay:.5s}.a2{animation-delay:.9s}.a3{animation-delay:1.3s}"
              "@keyframes d{from{stroke-dashoffset:1}}.s{animation:b 3.6s ease-in-out infinite}@keyframes b{50%{opacity:.35}}"
              "@media (prefers-reduced-motion:reduce){.a,.s{animation:none}}</style>\n")
     pill_w = 34 + width(STATUS, "sans-medium", 15.5) + 20
     inner = f"""<rect width="{W}" height="{h}" fill="{c['canvas']}"/>
-<g transform="translate(204.8 -4) scale(.84)">
+<g transform="translate(307.2 -4) scale(.76)">
 {station(c)}</g>
 <rect x="{X0}" y="36" width="{pill_w:.0f}" height="34" rx="17" fill="{c['tint']}"/>
 <circle class="s" cx="{X0 + 19}" cy="53" r="4.5" fill="{c['brand']}"/>
 <path d="{text_path(STATUS, 'sans-medium', 15.5, X0 + 34, 58.3)}" fill="{c['strong']}"/>
-<path d="{text_path('EXPERIMENTAL HIGH-ENERGY PHYSICS', 'sans-medium', 16, X0, 118, 2.5)}" fill="{c['muted']}"/>
-<path d="{text_path(NAME[0], 'display', 78, X0 - 3, 200, -1.5, NAME[1])}" fill="{c['ink']}"/>
-<path d="M{X0} 274H{W - X0}" stroke="{c['rule']}" stroke-width="1.5"/>
+<path d="{text_path('EXPERIMENTAL HIGH-ENERGY PHYSICS', 'sans-medium', 16, X0 + pill_w + 22, 58.7, 2.5)}" fill="{c['muted']}"/>
+<path d="{text_path(NAME[0], 'display', 72, X0 - 3, 170, -1.4, NAME[1])}" fill="{c['ink']}"/>
+<path d="M{X0} 250H{W - X0}" stroke="{c['rule']}" stroke-width="1.5"/>
 <path d="{para}" fill="{c['strong']}"/>
 """
     return svg(h, "Albert Zhang. " + ABOUT.replace('"', ""), inner, style)
@@ -214,13 +213,13 @@ def colophon(c):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 64" width="{W}" height="64" role="img" aria-label="{t}">\n<path d="{d}" fill="{c["muted"]}"/>\n</svg>\n'
 
 def contact(c):
-    h = 160
+    h, bx = 160, W - X0 - 30
     on = "#ffffff" if c["canvas"] == "#faf9f5" else "#141413"   # on-primary per theme
     inner = f"""<rect width="{W}" height="{h}" fill="{c['canvas']}"/>
 <path d="{text_path('CONTACT', 'sans-medium', 16, X0, 62, 2.5)}" fill="{c['muted']}"/>
 <path d="{text_path(EMAIL, 'display', 44, X0 - 2, 116, -0.6)}" fill="{c['ink']}"/>
-<circle cx="1178" cy="80" r="30" fill="{c['brand']}"/>
-<path d="M1165 80H1191M1181 70L1191 80L1181 90" fill="none" stroke="{on}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="{bx}" cy="80" r="30" fill="{c['brand']}"/>
+<path d="M{bx - 13} 80H{bx + 13}M{bx + 3} 70L{bx + 13} 80L{bx + 3} 90" fill="none" stroke="{on}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 """
     return svg(h, "Contact: " + EMAIL, inner)
 
@@ -248,46 +247,43 @@ def fetch_activity():
     langs = [(n, float(p)) for n, p in re.findall(r'data-testid="lang-name"[^>]*>\s*([^<]+?)\s+([\d.]+)%', langs_card)]
     if not langs: sys.exit("languages card: nothing found")
     streak = json.loads(get(f"{STREAK_API}?user={USER}&type=json"))
-    day = lambda s: date.fromisoformat(s)
-    short = lambda d: f"{d:%b} {d.day}" + ("" if d.year == date.today().year else f", {d.year}")
-    span = lambda k: f"{short(day(streak[k]['start']))} – {short(day(streak[k]['end']))}"
     return {
-        "top": [(stat("stars"), "STARS", ""), (stat("commits"), "COMMITS", ""), (stat("prs"), "PULL REQUESTS", ""), (stat("issues"), "ISSUES", "")],
-        "bottom": [(str(streak["currentStreak"]["length"]), "CURRENT STREAK · DAYS", span("currentStreak")),
-                   (str(streak["longestStreak"]["length"]), "LONGEST STREAK · DAYS", span("longestStreak")),
-                   (f"{streak['totalContributions']:,}", "CONTRIBUTIONS", "since " + short(day(streak["firstContribution"]))),
-                   (stat("contribs"), "REPOS CONTRIBUTED TO", "in the last year")],
+        "top": [(stat("stars"), "", "STARS"), (stat("commits"), "", "COMMITS"), (stat("prs"), "", "PULL REQUESTS"), (stat("issues"), "", "ISSUES")],
+        "bottom": [(str(streak["currentStreak"]["length"]), "days", "CURRENT STREAK"),
+                   (str(streak["longestStreak"]["length"]), "days", "LONGEST STREAK"),
+                   (f"{streak['totalContributions']:,}", "", "CONTRIBUTIONS"),
+                   (stat("contribs"), "repos", "CONTRIBUTED TO")],
         "langs": langs,
     }
 
 def stats(c, data):
     col, lining = (W - 2 * X0) / 4, {"lnum": True}
     palette = [c["ink"], c["brand"], c["amber"], "#5db8a6", "#8e8b82", "#c9bfad" if c["canvas"] == "#faf9f5" else "#5a554e"]
-    out = [f'<rect width="{W}" height="544" fill="{c["canvas"]}"/>',
+    out = [f'<rect width="{W}" height="516" fill="{c["canvas"]}"/>',
            f'<path d="{text_path("ACTIVITY", "sans-medium", 16, X0, 66, 2.5)}" fill="{c["muted"]}"/>']
     for row, base in ((data["top"], 146), (data["bottom"], 284)):
-        for i, (value, label, note) in enumerate(row):
+        for i, (value, unit, label) in enumerate(row):
             x = X0 + i * col
             accent = c["brand"] if label.startswith("CURRENT") else c["ink"]
             out.append(f'<path d="{text_path(value, "display", 56, x - 2, base, -1, lining)}" fill="{accent}"/>')
+            if unit: out.append(f'<path d="{text_path(unit, "sans", 18, x + width(value, "display", 56, -1, lining) + 6, base)}" fill="{c["muted"]}"/>')
             out.append(f'<path d="{text_path(label, "sans-medium", 15.5, x, base + 34, 1.8)}" fill="{c["muted"]}"/>')
-            if note: out.append(f'<path d="{text_path(note, "sans", 16.5, x, base + 59)}" fill="{c["muted"]}"/>')
-    out.append(f'<path d="M{X0} 206H{W - X0}M{X0} 374H{W - X0}" stroke="{c["rule"]}" stroke-width="1.5"/>')
-    out.append(f'<path d="{text_path("LANGUAGES", "sans-medium", 15.5, X0, 420, 1.8)}" fill="{c["muted"]}"/>')
+    out.append(f'<path d="M{X0} 206H{W - X0}M{X0} 346H{W - X0}" stroke="{c["rule"]}" stroke-width="1.5"/>')
+    out.append(f'<path d="{text_path("LANGUAGES", "sans-medium", 15.5, X0, 392, 1.8)}" fill="{c["muted"]}"/>')
     total, x, bar = sum(p for _, p in data["langs"]), X0, W - 2 * X0
-    out.append(f'<clipPath id="b"><rect x="{X0}" y="438" width="{bar}" height="12" rx="6"/></clipPath><g clip-path="url(#b)">')
+    out.append(f'<clipPath id="b"><rect x="{X0}" y="410" width="{bar}" height="12" rx="6"/></clipPath><g clip-path="url(#b)">')
     for i, (_, p) in enumerate(data["langs"]):
         w = bar * p / total
-        out.append(f'<rect x="{x:.1f}" y="438" width="{max(w - 3, 1):.1f}" height="12" fill="{palette[i % 6]}"/>'); x += w
+        out.append(f'<rect x="{x:.1f}" y="410" width="{max(w - 3, 1):.1f}" height="12" fill="{palette[i % 6]}"/>'); x += w
     out.append("</g>")
     x = X0
     for i, (name, p) in enumerate(data["langs"]):
         label = f"{name} {p:.1f}%"
-        out.append(f'<circle cx="{x + 6:.1f}" cy="486" r="6" fill="{palette[i % 6]}"/>')
-        out.append(f'<path d="{text_path(label, "sans", 17, x + 20, 492)}" fill="{c["body"]}"/>')
+        out.append(f'<circle cx="{x + 6:.1f}" cy="458" r="6" fill="{palette[i % 6]}"/>')
+        out.append(f'<path d="{text_path(label, "sans", 17, x + 20, 464)}" fill="{c["body"]}"/>')
         x += 20 + width(label, "sans", 17) + 34
-    said = ", ".join(f"{v} {l.lower()}" for v, l, _ in data["top"] + data["bottom"]) + ". Languages: " + ", ".join(f"{n} {p:.1f}%" for n, p in data["langs"])
-    return svg(544, "Activity: " + said.replace('"', ""), "\n".join(out) + "\n")
+    said = ", ".join(f"{v} {u} {l.lower()}".replace("  ", " ") for v, u, l in data["top"] + data["bottom"]) + ". Languages: " + ", ".join(f"{n} {p:.1f}%" for n, p in data["langs"])
+    return svg(516, "Activity: " + said.replace('"', ""), "\n".join(out) + "\n")
 
 if __name__ == "__main__":
     only_stats = sys.argv[1:] == ["stats"]
@@ -298,4 +294,4 @@ if __name__ == "__main__":
         for name, fn in static_panels:
             (OUT / f"{name}-{theme}.svg").write_text(fn(c))
         (OUT / f"stats-{theme}.svg").write_text(stats(c, data))
-    print("built", "stats" if only_stats else "all panels", "|", ", ".join(f"{v} {l.lower()}" for v, l, _ in data["top"] + data["bottom"]))
+    print("built", "stats" if only_stats else "all panels", "|", ", ".join(f"{v} {u} {l.lower()}".replace("  ", " ") for v, u, l in data["top"] + data["bottom"]))
