@@ -7,6 +7,7 @@ All text is converted to outlines, because GitHub does not load fonts for images
 Fonts: Literata and DM Sans (SIL Open Font License, see tools/fonts).
 """
 import io, json, math, pathlib, random, re, sys, urllib.request
+from datetime import date
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
@@ -20,6 +21,7 @@ OUT = ROOT / "assets"
 USER = "albertc9"
 STATS_API = "https://github-readme-stats-one-black-62.vercel.app/api"   # own deployment of albertc9/github-readme-stats
 STREAK_API = "https://streak-stats.demolab.com/"
+CALENDAR_API = "https://github-contributions-api.jogruber.de/v4"       # daily contribution counts, past year
 
 def static(file, **axes):
     f = instancer.instantiateVariableFont(TTFont(F / file), axes)
@@ -247,6 +249,10 @@ def fetch_activity():
     langs = [(n, float(p)) for n, p in re.findall(r'data-testid="lang-name"[^>]*>\s*([^<]+?)\s+([\d.]+)%', langs_card)]
     if not langs: sys.exit("languages card: nothing found")
     streak = json.loads(get(f"{STREAK_API}?user={USER}&type=json"))
+    days = sorted((date.fromisoformat(d["date"]), d["count"]) for d in json.loads(get(f"{CALENDAR_API}/{USER}?y=last"))["contributions"])
+    days = days[len(days) % 7:]                           # whole 7-day windows ending today, so no partial week
+    weeks = [(days[i][0], sum(n for _, n in days[i:i + 7])) for i in range(0, len(days), 7)]
+    if len(weeks) < 40: sys.exit("contribution calendar: too few weeks")
     return {
         "top": [(stat("stars"), "", "STARS"), (stat("commits"), "", "COMMITS"), (stat("prs"), "", "PULL REQUESTS"), (stat("issues"), "", "ISSUES")],
         "bottom": [(str(streak["currentStreak"]["length"]), "days", "CURRENT STREAK"),
@@ -254,12 +260,51 @@ def fetch_activity():
                    (f"{streak['totalContributions']:,}", "", "CONTRIBUTIONS"),
                    (stat("contribs"), "repos", "CONTRIBUTED TO")],
         "langs": langs,
+        "weeks": weeks,
     }
+
+def monotone(pts):
+    """Smooth curve through the points that never overshoots them (Fritsch-Carlson), so the line stays true to the data."""
+    n = len(pts); h = [pts[i + 1][0] - pts[i][0] for i in range(n - 1)]; d = [(pts[i + 1][1] - pts[i][1]) / h[i] for i in range(n - 1)]
+    m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in range(1, n - 1)] + [d[-1]]
+    out = [f"M{pts[0][0]:.1f} {pts[0][1]:.1f}"]
+    for i in range(n - 1):
+        out.append(f"C{pts[i][0] + h[i] / 3:.1f} {pts[i][1] + m[i] * h[i] / 3:.1f} {pts[i + 1][0] - h[i] / 3:.1f} {pts[i + 1][1] - m[i + 1] * h[i] / 3:.1f} {pts[i + 1][0]:.1f} {pts[i + 1][1]:.1f}")
+    return "".join(out)
+
+def weekly_chart(c, weeks, top, bottom):
+    """One series, so no legend: a 2px clay line over a faint fill, two quiet gridlines, month ticks, and only the peak labelled."""
+    left, right = X0, W - X0
+    peak = max(n for _, n in weeks); step = 25 if peak <= 100 else 50 if peak <= 300 else 100
+    ymax = step * math.ceil(peak / step)
+    xs = [left + (right - left) * i / (len(weeks) - 1) for i in range(len(weeks))]
+    y = lambda v: bottom - (bottom - top) * v / ymax
+    pts = [(xs[i], y(n)) for i, (_, n) in enumerate(weeks)]
+    line = monotone(pts)
+    out = []
+    for v in (ymax / 2, ymax):
+        out.append(f'<path d="M{left} {y(v):.1f}H{right}" stroke="{c["rule"]}" stroke-width="1.5"/>')
+        out.append(f'<path d="{text_path(f"{v:g}", "sans", 14, left, y(v) - 7)}" fill="{c["muted"]}"/>')
+    out.append(f'<path d="{line}L{right} {bottom}L{left} {bottom}Z" fill="{c["brand"]}" fill-opacity=".1"/>')
+    out.append(f'<path d="M{left} {bottom}H{right}" stroke="{c["muted"]}" stroke-width="1.5"/>')
+    out.append(f'<path d="{line}" fill="none" stroke="{c["brand"]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>')
+    seen = None
+    for i, (start, _) in enumerate(weeks):
+        if start.month != seen and (seen is not None or start.day <= 7):
+            if xs[i] < right - 30: out.append(f'<path d="{text_path(start.strftime("%b").upper(), "sans-medium", 13.5, xs[i], bottom + 27, 1.6)}" fill="{c["muted"]}"/>')
+        seen = start.month
+    i = max(range(len(weeks)), key=lambda k: weeks[k][1]); px, py = pts[i]
+    label = f"{peak}"; lw = width(label, "sans-medium", 17)
+    out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="6.5" fill="{c["brand"]}" stroke="{c["canvas"]}" stroke-width="3"/>')
+    above = py - 15 - 22 > y(ymax) + 4 or py - 15 < y(ymax) - 18          # room above the dot without sitting on a gridline?
+    lx, ly = (min(max(px - lw / 2, left), right - lw), py - 15) if above else (px + 14, py + 6)
+    out.append(f'<path d="{text_path(label, "sans-medium", 17, lx, ly)}" fill="{c["ink"]}"/>')
+    return "\n".join(out)
 
 def stats(c, data):
     col, lining = (W - 2 * X0) / 4, {"lnum": True}
     palette = [c["ink"], c["brand"], c["amber"], "#5db8a6", "#8e8b82", "#c9bfad" if c["canvas"] == "#faf9f5" else "#5a554e"]
-    out = [f'<rect width="{W}" height="516" fill="{c["canvas"]}"/>',
+    out = [f'<rect width="{W}" height="766" fill="{c["canvas"]}"/>',
            f'<path d="{text_path("ACTIVITY", "sans-medium", 16, X0, 66, 2.5)}" fill="{c["muted"]}"/>']
     for row, base in ((data["top"], 146), (data["bottom"], 284)):
         for i, (value, unit, label) in enumerate(row):
@@ -268,22 +313,26 @@ def stats(c, data):
             out.append(f'<path d="{text_path(value, "display", 56, x - 2, base, -1, lining)}" fill="{accent}"/>')
             if unit: out.append(f'<path d="{text_path(unit, "sans", 18, x + width(value, "display", 56, -1, lining) + 6, base)}" fill="{c["muted"]}"/>')
             out.append(f'<path d="{text_path(label, "sans-medium", 15.5, x, base + 34, 1.8)}" fill="{c["muted"]}"/>')
-    out.append(f'<path d="M{X0} 206H{W - X0}M{X0} 346H{W - X0}" stroke="{c["rule"]}" stroke-width="1.5"/>')
-    out.append(f'<path d="{text_path("LANGUAGES", "sans-medium", 15.5, X0, 392, 1.8)}" fill="{c["muted"]}"/>')
+    out.append(f'<path d="M{X0} 206H{W - X0}M{X0} 346H{W - X0}M{X0} 596H{W - X0}" stroke="{c["rule"]}" stroke-width="1.5"/>')
+    year = f"{sum(n for _, n in data['weeks']):,} IN THE PAST YEAR"
+    out.append(f'<path d="{text_path("CONTRIBUTIONS PER WEEK", "sans-medium", 15.5, X0, 392, 1.8)}" fill="{c["muted"]}"/>')
+    out.append(f'<path d="{text_path(year, "sans-medium", 15.5, W - X0 - width(year, "sans-medium", 15.5, 1.8) + 1.8, 392, 1.8)}" fill="{c["muted"]}"/>')
+    out.append(weekly_chart(c, data["weeks"], 432, 540))
+    out.append(f'<path d="{text_path("LANGUAGES", "sans-medium", 15.5, X0, 642, 1.8)}" fill="{c["muted"]}"/>')
     total, x, bar = sum(p for _, p in data["langs"]), X0, W - 2 * X0
-    out.append(f'<clipPath id="b"><rect x="{X0}" y="410" width="{bar}" height="12" rx="6"/></clipPath><g clip-path="url(#b)">')
+    out.append(f'<clipPath id="b"><rect x="{X0}" y="660" width="{bar}" height="12" rx="6"/></clipPath><g clip-path="url(#b)">')
     for i, (_, p) in enumerate(data["langs"]):
         w = bar * p / total
-        out.append(f'<rect x="{x:.1f}" y="410" width="{max(w - 3, 1):.1f}" height="12" fill="{palette[i % 6]}"/>'); x += w
+        out.append(f'<rect x="{x:.1f}" y="660" width="{max(w - 3, 1):.1f}" height="12" fill="{palette[i % 6]}"/>'); x += w
     out.append("</g>")
     x = X0
     for i, (name, p) in enumerate(data["langs"]):
         label = f"{name} {p:.1f}%"
-        out.append(f'<circle cx="{x + 6:.1f}" cy="458" r="6" fill="{palette[i % 6]}"/>')
-        out.append(f'<path d="{text_path(label, "sans", 17, x + 20, 464)}" fill="{c["body"]}"/>')
+        out.append(f'<circle cx="{x + 6:.1f}" cy="708" r="6" fill="{palette[i % 6]}"/>')
+        out.append(f'<path d="{text_path(label, "sans", 17, x + 20, 714)}" fill="{c["body"]}"/>')
         x += 20 + width(label, "sans", 17) + 34
-    said = ", ".join(f"{v} {u} {l.lower()}".replace("  ", " ") for v, u, l in data["top"] + data["bottom"]) + ". Languages: " + ", ".join(f"{n} {p:.1f}%" for n, p in data["langs"])
-    return svg(516, "Activity: " + said.replace('"', ""), "\n".join(out) + "\n")
+    said = ", ".join(f"{v} {u} {l.lower()}".replace("  ", " ") for v, u, l in data["top"] + data["bottom"]) + f". {sum(n for _, n in data['weeks']):,} contributions in the past year, busiest week {max(n for _, n in data['weeks'])}" + ". Languages: " + ", ".join(f"{n} {p:.1f}%" for n, p in data["langs"])
+    return svg(766, "Activity: " + said.replace('"', ""), "\n".join(out) + "\n")
 
 if __name__ == "__main__":
     only_stats = sys.argv[1:] == ["stats"]
