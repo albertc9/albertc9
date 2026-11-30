@@ -74,24 +74,27 @@ def block(text, font, size, x, y, leading, max_w, center_in=None):
         d.append(text_path(ln, font, size, lx, y + i * leading))
     return " ".join(d), len(lines)
 
-def justified(text, font, size, x, y, leading, max_w):
+def justified(text, font, size, x, y, leading, max_w, track=0.0):
     """Break lines so word gaps stay even (least squared slack), then justify every line but the last."""
-    words = text.split(); ww = [width(w, font, size) for w in words]; sp = width("n n", font, size) - 2 * width("n", font, size)
+    words = text.split(); ww = [width(w, font, size, track) for w in words]; sp = width("n n", font, size) - 2 * width("n", font, size) + track
     n = len(words); INF = float("inf"); best = [INF] * (n + 1); prev = [0] * (n + 1); best[0] = 0
     for j in range(1, n + 1):
         for i in range(j - 1, -1, -1):
-            nat = sum(ww[i:j]) + sp * (j - i - 1)
-            if nat > max_w: break
-            cost = 0 if j == n else ((max_w - nat) / max(1, j - i - 1)) ** 2
+            gaps = max(1, j - i - 1)
+            if sum(ww[i:j]) + 0.85 * sp * (j - i - 1) > max_w: break      # spaces may also tighten a little
+            if j == n:                                                     # last line: free, unless it is a stub of a few words
+                cost = 1e6 if sum(ww[i:j]) + sp * (j - i - 1) < 0.3 * max_w else 0
+            else:
+                cost = ((max_w - sum(ww[i:j])) / gaps - sp) ** 2
             if best[i] + cost < best[j]: best[j], prev[j] = best[i] + cost, i
     cuts, j = [], n
     while j > 0: cuts.append((prev[j], j)); j = prev[j]
     d, worst = [], 0.0
     for k, (i, j) in enumerate(reversed(cuts)):
-        gap = sp if j == n else (max_w - sum(ww[i:j])) / max(1, j - i - 1)
+        gap = min(sp, (max_w - sum(ww[i:j])) / max(1, j - i - 1)) if j == n else (max_w - sum(ww[i:j])) / max(1, j - i - 1)
         worst = max(worst, gap / sp); cx = x
         for w in range(i, j):
-            d.append(text_path(words[w], font, size, cx, y + k * leading)); cx += ww[w] + gap
+            d.append(text_path(words[w], font, size, cx, y + k * leading, track)); cx += ww[w] + gap
     return " ".join(d), len(cuts), worst
 
 T = {
@@ -178,25 +181,29 @@ def station(c):
 """ + "".join(f'<path class="a a{i + 1}" pathLength="1" d="{d}" {clay}/>\n' for i, d in enumerate(arcs))
 
 STATUS = "Listening to ice"
+PARA = 29.5
+PARA_TRACK = 0.3     # letter-spacing in px, tuned with PARA so the justified lines space evenly
 
 def svg(h, label, inner, extra=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="{label}">\n'
             f'{extra}<defs><clipPath id="c"><rect width="{W}" height="{h}" rx="16"/></clipPath></defs>\n<g clip-path="url(#c)">\n{inner}</g>\n</svg>\n')
 
 def hero(c):
-    para, n, hero.worst = justified(ABOUT, "serif", 30, X0, 440, 47, W - 2 * X0)
-    h = 440 + (n - 1) * 47 + 76
+    para, n, hero.worst = justified(ABOUT, "serif", PARA, X0, 342, 45, W - 2 * X0, PARA_TRACK)
+    h = 342 + (n - 1) * 45 + 58
     style = ("<style>.a{stroke-dasharray:1;animation:d .9s cubic-bezier(.4,0,.2,1) backwards}.a1{animation-delay:.5s}.a2{animation-delay:.9s}.a3{animation-delay:1.3s}"
              "@keyframes d{from{stroke-dashoffset:1}}.s{animation:b 3.6s ease-in-out infinite}@keyframes b{50%{opacity:.35}}"
              "@media (prefers-reduced-motion:reduce){.a,.s{animation:none}}</style>\n")
     pill_w = 34 + width(STATUS, "sans-medium", 15.5) + 20
     inner = f"""<rect width="{W}" height="{h}" fill="{c['canvas']}"/>
-{station(c)}<rect x="{X0}" y="46" width="{pill_w:.0f}" height="34" rx="17" fill="{c['tint']}"/>
-<circle class="s" cx="{X0 + 19}" cy="63" r="4.5" fill="{c['brand']}"/>
-<path d="{text_path(STATUS, 'sans-medium', 15.5, X0 + 34, 68.3)}" fill="{c['strong']}"/>
-<path d="{text_path('EXPERIMENTAL HIGH-ENERGY PHYSICS', 'sans-medium', 17, X0, 140, 2.6)}" fill="{c['muted']}"/>
-<path d="{text_path(NAME[0], 'display', 108, X0 - 4, 258, -2.2, NAME[1])}" fill="{c['ink']}"/>
-<path d="M{X0} 348H{W - X0}" stroke="{c['rule']}" stroke-width="1.5"/>
+<g transform="translate(204.8 -4) scale(.84)">
+{station(c)}</g>
+<rect x="{X0}" y="36" width="{pill_w:.0f}" height="34" rx="17" fill="{c['tint']}"/>
+<circle class="s" cx="{X0 + 19}" cy="53" r="4.5" fill="{c['brand']}"/>
+<path d="{text_path(STATUS, 'sans-medium', 15.5, X0 + 34, 58.3)}" fill="{c['strong']}"/>
+<path d="{text_path('EXPERIMENTAL HIGH-ENERGY PHYSICS', 'sans-medium', 16, X0, 118, 2.5)}" fill="{c['muted']}"/>
+<path d="{text_path(NAME[0], 'display', 78, X0 - 3, 200, -1.5, NAME[1])}" fill="{c['ink']}"/>
+<path d="M{X0} 274H{W - X0}" stroke="{c['rule']}" stroke-width="1.5"/>
 <path d="{para}" fill="{c['strong']}"/>
 """
     return svg(h, "Albert Zhang. " + ABOUT.replace('"', ""), inner, style)
@@ -207,21 +214,21 @@ def colophon(c):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 64" width="{W}" height="64" role="img" aria-label="{t}">\n<path d="{d}" fill="{c["muted"]}"/>\n</svg>\n'
 
 def contact(c):
-    h = 200
+    h = 160
     on = "#ffffff" if c["canvas"] == "#faf9f5" else "#141413"   # on-primary per theme
     inner = f"""<rect width="{W}" height="{h}" fill="{c['canvas']}"/>
-<path d="{text_path('CONTACT', 'sans-medium', 17, X0, 76, 2.6)}" fill="{c['muted']}"/>
-<path d="{text_path(EMAIL, 'display', 56, X0 - 2, 144, -0.8)}" fill="{c['ink']}"/>
-<circle cx="1172" cy="100" r="36" fill="{c['brand']}"/>
-<path d="M1157 100H1187M1175 88L1187 100L1175 112" fill="none" stroke="{on}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="{text_path('CONTACT', 'sans-medium', 16, X0, 62, 2.5)}" fill="{c['muted']}"/>
+<path d="{text_path(EMAIL, 'display', 44, X0 - 2, 116, -0.6)}" fill="{c['ink']}"/>
+<circle cx="1178" cy="80" r="30" fill="{c['brand']}"/>
+<path d="M1165 80H1191M1181 70L1191 80L1181 90" fill="none" stroke="{on}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 """
     return svg(h, "Contact: " + EMAIL, inner)
 
 def quote(c):
-    q, n = block(QUOTE, "italic", 31, 0, 92, 48, 900, center_in=W)
-    sy = 92 + (n - 1) * 48 + 54
+    q, n = block(QUOTE, "italic", 27, 0, 76, 42, 900, center_in=W)
+    sy = 76 + (n - 1) * 42 + 46
     src = text_path(SOURCE, "sans-medium", 15, (W - width(SOURCE, "sans-medium", 15, 2.4)) / 2, sy, 2.4)
-    h = sy + 58
+    h = sy + 46
     label = QUOTE.strip("\u201c\u201d") + " Matthew 6:19-20"
     return svg(h, label, f'<rect width="{W}" height="{h}" fill="{c["canvas"]}"/>\n<path d="{q}" fill="{c["body"]}"/>\n<path d="{src}" fill="{c["muted"]}"/>\n')
 
@@ -256,31 +263,31 @@ def fetch_activity():
 def stats(c, data):
     col, lining = (W - 2 * X0) / 4, {"lnum": True}
     palette = [c["ink"], c["brand"], c["amber"], "#5db8a6", "#8e8b82", "#c9bfad" if c["canvas"] == "#faf9f5" else "#5a554e"]
-    out = [f'<rect width="{W}" height="630" fill="{c["canvas"]}"/>',
-           f'<path d="{text_path("ACTIVITY", "sans-medium", 17, X0, 76, 2.6)}" fill="{c["muted"]}"/>']
-    for row, base in ((data["top"], 172), (data["bottom"], 338)):
+    out = [f'<rect width="{W}" height="544" fill="{c["canvas"]}"/>',
+           f'<path d="{text_path("ACTIVITY", "sans-medium", 16, X0, 66, 2.5)}" fill="{c["muted"]}"/>']
+    for row, base in ((data["top"], 146), (data["bottom"], 284)):
         for i, (value, label, note) in enumerate(row):
             x = X0 + i * col
             accent = c["brand"] if label.startswith("CURRENT") else c["ink"]
-            out.append(f'<path d="{text_path(value, "display", 70, x - 3, base, -1.2, lining)}" fill="{accent}"/>')
-            out.append(f'<path d="{text_path(label, "sans-medium", 15.5, x, base + 37, 1.8)}" fill="{c["muted"]}"/>')
-            if note: out.append(f'<path d="{text_path(note, "sans", 16.5, x, base + 64)}" fill="{c["muted"]}"/>')
-    out.append(f'<path d="M{X0} 250H{W - X0}M{X0} 444H{W - X0}" stroke="{c["rule"]}" stroke-width="1.5"/>')
-    out.append(f'<path d="{text_path("LANGUAGES", "sans-medium", 15.5, X0, 494, 1.8)}" fill="{c["muted"]}"/>')
+            out.append(f'<path d="{text_path(value, "display", 56, x - 2, base, -1, lining)}" fill="{accent}"/>')
+            out.append(f'<path d="{text_path(label, "sans-medium", 15.5, x, base + 34, 1.8)}" fill="{c["muted"]}"/>')
+            if note: out.append(f'<path d="{text_path(note, "sans", 16.5, x, base + 59)}" fill="{c["muted"]}"/>')
+    out.append(f'<path d="M{X0} 206H{W - X0}M{X0} 374H{W - X0}" stroke="{c["rule"]}" stroke-width="1.5"/>')
+    out.append(f'<path d="{text_path("LANGUAGES", "sans-medium", 15.5, X0, 420, 1.8)}" fill="{c["muted"]}"/>')
     total, x, bar = sum(p for _, p in data["langs"]), X0, W - 2 * X0
-    out.append(f'<clipPath id="b"><rect x="{X0}" y="514" width="{bar}" height="12" rx="6"/></clipPath><g clip-path="url(#b)">')
+    out.append(f'<clipPath id="b"><rect x="{X0}" y="438" width="{bar}" height="12" rx="6"/></clipPath><g clip-path="url(#b)">')
     for i, (_, p) in enumerate(data["langs"]):
         w = bar * p / total
-        out.append(f'<rect x="{x:.1f}" y="514" width="{max(w - 3, 1):.1f}" height="12" fill="{palette[i % 6]}"/>'); x += w
+        out.append(f'<rect x="{x:.1f}" y="438" width="{max(w - 3, 1):.1f}" height="12" fill="{palette[i % 6]}"/>'); x += w
     out.append("</g>")
     x = X0
     for i, (name, p) in enumerate(data["langs"]):
         label = f"{name} {p:.1f}%"
-        out.append(f'<circle cx="{x + 6:.1f}" cy="566" r="6" fill="{palette[i % 6]}"/>')
-        out.append(f'<path d="{text_path(label, "sans", 17, x + 20, 572)}" fill="{c["body"]}"/>')
+        out.append(f'<circle cx="{x + 6:.1f}" cy="486" r="6" fill="{palette[i % 6]}"/>')
+        out.append(f'<path d="{text_path(label, "sans", 17, x + 20, 492)}" fill="{c["body"]}"/>')
         x += 20 + width(label, "sans", 17) + 34
     said = ", ".join(f"{v} {l.lower()}" for v, l, _ in data["top"] + data["bottom"]) + ". Languages: " + ", ".join(f"{n} {p:.1f}%" for n, p in data["langs"])
-    return svg(630, "Activity: " + said.replace('"', ""), "\n".join(out) + "\n")
+    return svg(544, "Activity: " + said.replace('"', ""), "\n".join(out) + "\n")
 
 if __name__ == "__main__":
     only_stats = sys.argv[1:] == ["stats"]
