@@ -1,45 +1,36 @@
-<div align="center">
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+  <img src="assets/hero-light.svg" width="100%" alt="Albert Zhang. I develop hardware architectures for high-energy physics instrumentation, with a focus on FPGA prototyping. Currently, I'm developing a real-time full-band AI trigger for radio-based HE ν detectors. At the same time, we are upgrading the HERIS-V2 project, a radiation-hardened RISC-V processor designed for readout or front-end processing in HEP.">
+</picture>
+</p>
 
-  <h1 style="font-family: 'Fira Code', monospace; font-size: 2.5rem; margin-bottom: 0;">Hi, I'm Albert</h1>
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.svg">
+  <img src="assets/stats-light.svg" width="100%" alt="GitHub activity and most used languages, updated daily">
+</picture>
+</p>
 
-  <p>
-    I develop hardware architectures for high-energy physics instrumentation, with a focus on FPGA prototyping.
-    Currently, I'm developing a real-time full-band AI trigger for radio-based HE $\nu$ detectors. At the same time, we are upgrading the HERIS-V2 project, a radiation-hardened RISC-V processor designed for readout or front-end processing in HEP.
-  </p>
+<p align="center">
+<a href="mailto:albert.zhang@cern.ch">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/contact-dark.svg">
+  <img src="assets/contact-light.svg" width="100%" alt="Contact: albert.zhang@cern.ch">
+</picture>
+</a>
+</p>
 
-  <br>
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/quote-dark.svg">
+  <img src="assets/quote-light.svg" width="100%" alt="Do not store up for yourselves treasures on earth… But store up for yourselves treasures in heaven. Matthew 6:19–20">
+</picture>
+</p>
 
-  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" />
-  <img src="https://img.shields.io/badge/C++-00599C?style=flat-square&logo=c%2B%2B&logoColor=white" />
-  <img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white" />
-  <img src="https://img.shields.io/badge/Verilog-F7DF1E?style=flat-square&logo=verilog&logoColor=black" />
-  <img src="https://img.shields.io/badge/CERN_ROOT-0053A1?style=flat-square&logo=c%2B%2B&logoColor=white" />
-  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" />
-
-  <br><br>
-
-  <div align="center">
-    <a href="https://github.com/anuraghazra/github-readme-stats">
-      <img height="160" src="https://github-readme-stats-one-black-62.vercel.app/api?username=albertc9&count_private=true&include_all_commits=true&show_icons=true&theme=transparent&hide_border=true&title_color=2563EB&text_color=55555&v=20"/>
-      <img height="160" src="https://github-readme-stats-one-black-62.vercel.app/api/top-langs/?username=albertc9&layout=compact&theme=transparent&hide=html,css&hide_border=true&title_color=2563EB&text_color=55555&v=20"/>
-    </a>
-  </div>
-
-<div align="center">
-  <a href="https://github.com/DenverCoder1/github-readme-streak-stats">
-    <img src="https://streak-stats.demolab.com/?user=albertc9&theme=transparent&hide_border=true&stroke=2563EB&ring=2563EB&fire=2563EB&currStreakLabel=2563EB&currStreakNum=55555&sideLabels=55555&sideNums=55555&dates=55555&v=1" />
-  </a>
-</div>
-
-<br>
-  <a href="mailto:albert.cheung@cern.ch">
-    <img src="https://img.shields.io/badge/Email-albert.cheung@cern.ch-0053A1?style=flat-square&logo=gmail&logoColor=white" />
-  </a>
-  <br><br>
-
-  <br>
-  <p><i>"Do not store up for yourselves treasures on earth… But store up for yourselves treasures in heaven."</i></p>
-
-  <img src="https://komarev.com/ghpvc/?username=albertc9&style=flat-square&color=2563EB&label=Profile+Views" alt="Profile Views" />
-
-</div>
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/colophon-dark.svg">
+  <img src="assets/colophon-light.svg" width="100%" alt="Set in Literata and DM Sans">
+</picture>
+</p>
