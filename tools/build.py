@@ -227,24 +227,33 @@ def colophon(c):
     d = text_path(t, "italic", 21, (W - width(t, "italic", 21)) / 2, 40)
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 64" width="{W}" height="64" role="img" aria-label="{t}">\n<path d="{d}" fill="{c["muted"]}"/>\n</svg>\n'
 
-def contact(c):
-    h, bx = 160, W - X0 - 30
-    on = "#ffffff" if c["canvas"] == "#faf9f5" else "#141413"   # on-primary per theme
-    inner = f"""<rect width="{W}" height="{h}" fill="{c['canvas']}"/>
-<path d="{text_path('CONTACT', 'sans-medium', 16, X0, 62, 2.5)}" fill="{c['muted']}"/>
-<path d="{text_path(EMAIL, 'display', 44, X0 - 2, 116, -0.6)}" fill="{c['ink']}"/>
-<circle cx="{bx}" cy="80" r="30" fill="{c['brand']}"/>
-<path d="M{bx - 13} 80H{bx + 13}M{bx + 3} 70L{bx + 13} 80L{bx + 3} 90" fill="none" stroke="{on}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-"""
-    return svg(h, "Contact: " + EMAIL, inner)
+# The closing row is two half-width cards side by side: the quote on the left, contact on the right (its own image, so it can be a link).
+# Each image is exactly half the width and the gap between the cards is drawn inside the images, so the row lines up with the panels above.
+HALF, HALF_H, GAP, INNER = W // 2, 212, 28, 46
+
+def half(side, label, inner, c):
+    x = 0 if side == "left" else GAP // 2
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {HALF} {HALF_H}" width="{HALF}" height="{HALF_H}" role="img" aria-label="{label}">\n'
+            f'<rect x="{x}" width="{HALF - GAP // 2}" height="{HALF_H}" rx="16" fill="{c["canvas"]}"/>\n{inner}</svg>\n')
 
 def quote(c):
-    q, n = block(QUOTE, "italic", 27, 0, 76, 42, 900, center_in=W)
-    sy = 76 + (n - 1) * 42 + 46
-    src = text_path(SOURCE, "sans-medium", 15, (W - width(SOURCE, "sans-medium", 15, 2.4)) / 2, sy, 2.4)
-    h = sy + 46
+    hang = width("\u201c", "italic", 25)                                   # the opening mark hangs in the margin so the text edge stays straight
+    lines = wrap(QUOTE, "italic", 25, HALF - GAP // 2 - X0 - INNER + hang)
+    top = (HALF_H - ((len(lines) - 1) * 38 + 40)) / 2 + 20                 # quote and source centred as a block
+    d = " ".join(text_path(ln, "italic", 25, X0 - (hang if i == 0 else 0), top + i * 38) for i, ln in enumerate(lines))
+    src = text_path(SOURCE, "sans-medium", 14.5, X0, top + (len(lines) - 1) * 38 + 40, 2.2)
     label = QUOTE.strip("\u201c\u201d") + " Matthew 6:19-20"
-    return svg(h, label, f'<rect width="{W}" height="{h}" fill="{c["canvas"]}"/>\n<path d="{q}" fill="{c["body"]}"/>\n<path d="{src}" fill="{c["muted"]}"/>\n')
+    return half("left", label, f'<path d="{d}" fill="{c["body"]}"/>\n<path d="{src}" fill="{c["muted"]}"/>\n', c)
+
+def contact(c):
+    mid, bx, x = HALF_H / 2, HALF - X0 - 24, GAP // 2 + INNER
+    on = "#ffffff" if c["canvas"] == "#faf9f5" else "#141413"   # on-primary per theme
+    inner = f"""<path d="{text_path('CONTACT', 'sans-medium', 16, x, mid - 20, 2.5)}" fill="{c['muted']}"/>
+<path d="{text_path(EMAIL, 'display', 32, x - 1, mid + 24, -0.4)}" fill="{c['ink']}"/>
+<circle cx="{bx}" cy="{mid}" r="24" fill="{c['brand']}"/>
+<path d="M{bx - 10} {mid}H{bx + 10}M{bx + 2} {mid - 8}L{bx + 10} {mid}L{bx + 2} {mid + 8}" fill="none" stroke="{on}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+"""
+    return half("right", "Contact: " + EMAIL, inner, c)
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "profile-readme"})
